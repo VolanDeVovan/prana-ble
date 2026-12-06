@@ -1,0 +1,41 @@
+{
+  "entity": {
+    "fan": {
+      "recuperator": {
+        "default": "mdi:hvac",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "mdi:hand-back-right",
+              "auto": "mdi:fan-auto",
+              "auto_plus": "mdi:fan-plus",
+              "night": "mdi:weather-night",
+              "boost": "mdi:rocket-launch"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "flows_locked": { "default": "mdi:lock", "state": { "off": "mdi:lock-open-variant" } },
+      "heating": { "default": "mdi:heating-coil" },
+      "winter": { "default": "mdi:snowflake" },
+      "connection": { "default": "mdi:bluetooth-connect", "state": { "off": "mdi:bluetooth-off" } }
+    },
+    "select": {
+      "airflow": { "default": "mdi:swap-horizontal" },
+      "display": { "default": "mdi:monitor-dashboard" }
+    },
+    "number": {
+      "supply_speed": { "default": "mdi:fan-chevron-down" },
+      "exhaust_speed": { "default": "mdi:fan-chevron-up" },
+      "brightness": { "default": "mdi:brightness-6" }
+    },
+    "button": {
+      "sync_clock": { "default": "mdi:clock-check" }
+    },
+    "sensor": {
+      "connection_status": { "default": "mdi:bluetooth-audio" }
+    }
+  }
+}

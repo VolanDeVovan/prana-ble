@@ -1,0 +1,20 @@
+{
+  "domain": "prana_ble",
+  "name": "Prana BLE",
+  "bluetooth": [
+    { "local_name": "PRNA*", "connectable": true },
+    { "local_name": "PRNB*", "connectable": true },
+    { "local_name": "PRANA*", "connectable": true },
+    { "service_uuid": "0000baba-0000-1000-8000-00805f9b34fb", "connectable": true }
+  ],
+  "codeowners": ["@VolanDeVovan"],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
+  "documentation": "https://github.com/VolanDeVovan/prana-ble",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/VolanDeVovan/prana-ble/issues",
+  "loggers": ["custom_components.prana_ble"],
+  "requirements": [],
+  "version": "0.1.0"
+}

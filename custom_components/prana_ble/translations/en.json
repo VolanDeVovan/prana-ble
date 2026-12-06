@@ -1,0 +1,151 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Add a Prana recuperator",
+        "description": "Choose a unit that Home Assistant can hear over Bluetooth, or enter its MAC address yourself.",
+        "data": { "address": "Unit" }
+      },
+      "manual": {
+        "title": "Enter the MAC address",
+        "description": "No new Prana unit is advertising right now. A unit stops advertising while a phone is connected to it, so close the Prana app first, or enter the address by hand.",
+        "data": { "address": "Bluetooth MAC address" },
+        "data_description": { "address": "For example 00:A0:50:12:34:56" }
+      },
+      "confirm": {
+        "title": "Set up the Prana unit",
+        "description": "Unit {address}. Nothing is sent to the unit at this step; Home Assistant connects in the background afterwards.",
+        "data": { "name": "Name", "pin": "PIN" },
+        "data_description": {
+          "name": "Taken from the name the unit advertises; change it to whatever you like.",
+          "pin": "The Bluetooth PIN set in the Prana app (0000 unless you changed it). Stored for future use: no known firmware asks for it over Bluetooth."
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "This is not a MAC address. Expected six pairs of hex digits, like 00:A0:50:12:34:56.",
+      "invalid_pin": "The PIN must consist of digits only."
+    },
+    "abort": {
+      "already_configured": "This unit is already set up.",
+      "already_in_progress": "Setup of this unit is already in progress."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Prana connection options",
+        "data": {
+          "poll_interval": "Poll interval",
+          "idle_disconnect": "Disconnect when idle for",
+          "unavailable_after": "Mark unavailable after",
+          "command_attempts": "Attempts per command",
+          "speed_count": "Number of fan speeds",
+          "pin": "PIN"
+        },
+        "data_description": {
+          "poll_interval": "How often the state is read.",
+          "idle_disconnect": "0 keeps the Bluetooth connection open, which is the most reliable choice on a weak signal but locks the phone app out. Any other value releases the unit after that many seconds without traffic.",
+          "unavailable_after": "How long the last known state stays valid when polls fail. Raise it if entities flap on a weak signal.",
+          "command_attempts": "How many times a command is retried, reconnecting in between, before an error is shown.",
+          "speed_count": "Highest speed your model offers (10 on most units)."
+        }
+      }
+    },
+    "error": {
+      "invalid_pin": "The PIN must consist of digits only."
+    }
+  },
+  "entity": {
+    "fan": {
+      "recuperator": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Manual",
+              "auto": "Auto",
+              "auto_plus": "Auto+",
+              "night": "Night",
+              "boost": "Boost"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "flows_locked": { "name": "Synchronise air flows" },
+      "heating": { "name": "Heating" },
+      "winter": { "name": "Winter mode" },
+      "connection": { "name": "Bluetooth connection" }
+    },
+    "select": {
+      "airflow": {
+        "name": "Air flow",
+        "state": {
+          "both": "Supply and exhaust",
+          "supply": "Supply only",
+          "exhaust": "Exhaust only"
+        }
+      },
+      "display": {
+        "name": "Display",
+        "state": {
+          "fan": "Fan speed",
+          "temperature_indoor": "Indoor temperature",
+          "temperature_outdoor": "Outdoor temperature",
+          "co2": "CO₂",
+          "voc": "VOC",
+          "humidity": "Humidity",
+          "efficiency": "Efficiency",
+          "pressure": "Pressure",
+          "date": "Date",
+          "time": "Time"
+        }
+      }
+    },
+    "number": {
+      "supply_speed": { "name": "Supply speed" },
+      "exhaust_speed": { "name": "Exhaust speed" },
+      "brightness": { "name": "Display brightness" }
+    },
+    "button": {
+      "sync_clock": { "name": "Synchronise clock" }
+    },
+    "sensor": {
+      "temperature_indoor": { "name": "Indoor temperature" },
+      "temperature_outdoor": { "name": "Outdoor temperature" },
+      "temperature_supply": { "name": "Supply air temperature" },
+      "temperature_exhaust": { "name": "Exhaust air temperature" },
+      "rssi": { "name": "Bluetooth signal" },
+      "connection_status": {
+        "name": "Connection status",
+        "state": {
+          "disconnected": "Disconnected",
+          "connecting": "Connecting",
+          "connected": "Connected",
+          "not_found": "Not advertising",
+          "connect_failed": "Connection failed",
+          "disabled": "Released"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "command_rejected": {
+      "message": "The command reached the Prana unit, but its state did not change: {error}"
+    },
+    "disabled": {
+      "message": "The Bluetooth connection to this Prana unit is switched off. Turn on its \"Bluetooth connection\" switch first."
+    },
+    "not_found": {
+      "message": "The Prana unit is not advertising. It is out of Bluetooth range, or another client (usually the Prana phone app) is connected to it."
+    },
+    "timeout": {
+      "message": "The Prana unit stopped answering: {error}"
+    },
+    "connection_failed": {
+      "message": "Could not reach the Prana unit over Bluetooth: {error}"
+    }
+  }
+}
