@@ -17,7 +17,14 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install test dependencies
-        run: pip install pytest-homeassistant-custom-component pytest-freezer ruff
+        run: |
+          pip install pytest-homeassistant-custom-component pytest-freezer ruff
+          # What Home Assistant's own Bluetooth integration needs, at the
+          # versions Home Assistant pins.
+          constraints="$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')"
+          pip install -c "$constraints" \
+            bleak bleak-retry-connector bluetooth-adapters bluetooth-auto-recovery \
+            bluetooth-data-tools dbus-fast habluetooth aiousbwatcher pyserial
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q
