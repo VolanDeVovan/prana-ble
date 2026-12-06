@@ -19,12 +19,22 @@ jobs:
       - name: Install test dependencies
         run: |
           pip install pytest-homeassistant-custom-component pytest-freezer ruff
-          # What Home Assistant's own Bluetooth integration needs, at the
-          # versions Home Assistant pins.
-          constraints="$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')"
-          pip install -c "$constraints" \
-            bleak bleak-retry-connector bluetooth-adapters bluetooth-auto-recovery \
-            bluetooth-data-tools dbus-fast habluetooth aiousbwatcher pyserial
+          # Home Assistant's Bluetooth integration is not a pip dependency of
+          # the test harness; install what its manifests ask for.
+          python - <<'PY' > bluetooth-requirements.txt
+          import json, pathlib, homeassistant
+          components = pathlib.Path(homeassistant.__file__).parent / "components"
+          seen, todo = set(), ["bluetooth_adapters"]
+          while todo:
+              name = todo.pop()
+              if name in seen:
+                  continue
+              seen.add(name)
+              manifest = json.loads((components / name / "manifest.json").read_text())
+              print("\n".join(manifest.get("requirements", [])))
+              todo += manifest.get("dependencies", []) + manifest.get("after_dependencies", [])
+          PY
+          pip install -r bluetooth-requirements.txt
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q
