@@ -76,7 +76,7 @@ uses the same threshold). The one real packet available (VOED
 
 | Cmd | Meaning | Sources |
 |---|---|---|
-| `01` | power **toggle** (APP sends it for both on and off) | APP `speed_bloc.dart` `toggleOnOff` @0x7c0d14; as "off": CDM `const.py:16`, VOED `prana_ble_const.h:72`, ALEX `prana.py:23`, RC `service.py:148` |
+| `01` | power off (APP sends it for on too; HW: it does **not** switch our units on) | APP `speed_bloc.dart` `toggleOnOff` @0x7c0d14; as "off": CDM `const.py:16`, VOED `prana_ble_const.h:72`, ALEX `prana.py:23`, RC `service.py:148` |
 | `02` | brightness: next level, cycling 1→6→1 | CDM `const.py:18` + `api.py:445-448`, VOED `:73` + `prana_ble_hub.cpp:268-271`, ALEX `prana.py:24`, RC `service.py:151,285-291` |
 | `05` | toggle heating | CDM `const.py:19`, VOED `:74`, ALEX `prana.py:25`, RC `service.py:135`, DMA `protocol.py:109` |
 | `06` | night mode | VOED `:75`, ALEX `prana.py:26`, RC `service.py:133`, DMA `protocol.py:114` |
@@ -94,9 +94,9 @@ uses the same threshold). The one real packet available (VOED
 
 Notes:
 
-- **Power.** APP never sends `0A` to switch on; it toggles with `01`. HW: `0A`
-  does switch our units on. The integration follows APP and sends `01` only to
-  a unit that reports the opposite state.
+- **Power.** APP sends `01` for both on and off and uses `0A` only as "both
+  speeds 0". HW: on our units `01` only switches off and `0A` switches on.
+  The integration sends `0A` only to a unit that reports itself off.
 - **Leaving Night / Boost.** APP does not send `06`/`07` while that mode is on
   (`mode_bloc.dart` `pressButton` @0x906de8 / @0x906e5c) and leaves them by a
   speed change (`speed_bloc.dart` `_updateModeState` @0x7c0e08). HW: a second

@@ -12,7 +12,8 @@ from .fakes import SAMPLE_STATE, build_state
 
 
 def test_command_frame() -> None:
-    assert p.command_frame(p.Command.POWER_TOGGLE) == bytes.fromhex("beef0401")
+    assert p.command_frame(p.Command.POWER_ON) == bytes.fromhex("beef040a")
+    assert p.command_frame(p.Command.POWER_OFF) == bytes.fromhex("beef0401")
     with pytest.raises(ValueError):
         p.command_frame(0x100)
 

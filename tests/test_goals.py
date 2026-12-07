@@ -35,7 +35,7 @@ def converge(goal: g.Goal, unit: FakeUnit, ctx: PlanContext, rounds: int = 4) ->
 
 
 def test_power() -> None:
-    assert g.set_power(True).plan(state(power=False), STEP) == [0x01]
+    assert g.set_power(True).plan(state(power=False), STEP) == [0x0A]
     assert g.set_power(False).plan(state(power=True), STEP) == [0x01]
     # Never "turn on" a unit that is on: 0x0A may be a toggle.
     assert g.set_power(True).plan(state(power=True), STEP) == []
@@ -57,7 +57,7 @@ def test_speed_stepping_locked() -> None:
 
 
 def test_speed_powers_on_first() -> None:
-    assert g.set_speed(4).plan(state(power=False, speed=2), DIRECT) == [0x01, 0x36]
+    assert g.set_speed(4).plan(state(power=False, speed=2), DIRECT) == [0x0A, 0x36]
 
 
 def test_speed_leaves_auto() -> None:
@@ -137,7 +137,7 @@ def test_preset_auto() -> None:
     assert g.set_preset(g.Preset.AUTO_PLUS).plan(state(), STEP) == [0x18, 0x18]
     assert g.set_preset(g.Preset.AUTO).plan(state(auto=2), STEP) == [0x18, 0x18]
     assert g.set_preset(g.Preset.AUTO).plan(state(auto=1), DIRECT) == []
-    assert g.set_preset(g.Preset.AUTO).plan(state(power=False), STEP) == [0x01, 0x18]
+    assert g.set_preset(g.Preset.AUTO).plan(state(power=False), STEP) == [0x0A, 0x18]
     assert g.set_preset(g.Preset.AUTO).strict
 
 

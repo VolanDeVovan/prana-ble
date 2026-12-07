@@ -74,7 +74,7 @@ class FakeUnit:
         self.log.append(command)
         clamp = lambda value: max(1, min(10, value))  # noqa: E731
         if command == 0x01:
-            self.power = not self.power
+            self.power = False
         elif command == 0x0A:
             self.power = True
         elif command == 0x02:

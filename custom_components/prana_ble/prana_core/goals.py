@@ -107,9 +107,9 @@ def airflow_of(state: PranaState) -> Airflow:
 
 
 def _power_on_if_off(state: PranaState) -> list[int]:
-    # 0x01 toggles power (Prana Online uses it for both on and off), so it is
-    # only ever sent to a unit that reports itself off.
-    return [] if state.power else [int(Command.POWER_TOGGLE)]
+    # POWER_ON is only ever sent to a unit that reports itself off: in Prana
+    # Online 0x0A means "both speeds 0", so it must not reach a running unit.
+    return [] if state.power else [int(Command.POWER_ON)]
 
 
 def _speed_commands(flow: Flow, current: int, target: int, direct: bool) -> list[int]:
@@ -126,7 +126,7 @@ def set_power(on: bool) -> Goal:
     def plan(state: PranaState, _ctx: PlanContext) -> list[int]:
         if state.power == on:
             return []
-        return [int(Command.POWER_TOGGLE)]
+        return [int(Command.POWER_ON if on else Command.POWER_OFF)]
 
     return Goal(
         key="power",

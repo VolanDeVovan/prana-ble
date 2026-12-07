@@ -32,16 +32,17 @@ MAX_BRIGHTNESS = 6
 class Command(IntEnum):
     """Single-byte commands, sent as ``BE EF 04 <command>``."""
 
-    # Prana Online sends 0x01 for both "on" and "off": it toggles power.
-    POWER_TOGGLE = 0x01
+    # Prana Online sends 0x01 for both "on" and "off", but on our units it
+    # only switches off (checked on hardware).
+    POWER_OFF = 0x01
     BRIGHTNESS_CYCLE = 0x02
     HEATING_TOGGLE = 0x05
     NIGHT = 0x06
     BOOST = 0x07
     FLOW_LOCK_TOGGLE = 0x09
-    # Prana Online sends 0x0A for "both flows, speed 0". On our units it also
-    # turns a switched-off unit on; kept for reference, not sent.
-    BOTH_SPEED_ZERO = 0x0A
+    # Prana Online uses 0x0A for "both flows, speed 0"; on our units it
+    # switches a unit that is off back on (checked on hardware).
+    POWER_ON = 0x0A
     SPEED_DOWN = 0x0B
     SPEED_UP = 0x0C
     SUPPLY_TOGGLE = 0x0D

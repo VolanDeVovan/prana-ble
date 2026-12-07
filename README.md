@@ -203,8 +203,7 @@ what is inferred. In short:
   selection, the boost state byte, the clock frame. All of these are checked
   against the unit's next state report and, where an older equivalent exists,
   replaced by it automatically when the unit does not follow.
-- **From the official app (decompiled Prana Online 4.0.12):** power toggle,
-  leaving Night/Boost by a speed change, the clock frame, sensor presence and
+- **From the official app (decompiled Prana Online 4.0.12):** leaving Night/Boost by a speed change, the clock frame, sensor presence and
   sign bits, defrost state, screen codes. See `PROTOCOL.md`.
 - **Inferred:** units of VOC and pressure.
 - **Unknown:** sleep timer.

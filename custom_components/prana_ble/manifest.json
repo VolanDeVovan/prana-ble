@@ -16,5 +16,5 @@
   "issue_tracker": "https://github.com/VolanDeVovan/prana-ble/issues",
   "loggers": ["custom_components.prana_ble"],
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }
