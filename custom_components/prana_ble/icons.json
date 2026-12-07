@@ -16,6 +16,9 @@
         }
       }
     },
+    "binary_sensor": {
+      "defrosting": { "default": "mdi:snowflake-melt" }
+    },
     "switch": {
       "flows_locked": { "default": "mdi:lock", "state": { "off": "mdi:lock-open-variant" } },
       "heating": { "default": "mdi:heating-coil" },

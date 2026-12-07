@@ -32,13 +32,16 @@ MAX_BRIGHTNESS = 6
 class Command(IntEnum):
     """Single-byte commands, sent as ``BE EF 04 <command>``."""
 
-    POWER_OFF = 0x01
+    # Prana Online sends 0x01 for both "on" and "off": it toggles power.
+    POWER_TOGGLE = 0x01
     BRIGHTNESS_CYCLE = 0x02
     HEATING_TOGGLE = 0x05
     NIGHT = 0x06
     BOOST = 0x07
     FLOW_LOCK_TOGGLE = 0x09
-    POWER_ON = 0x0A
+    # Prana Online sends 0x0A for "both flows, speed 0". On our units it also
+    # turns a switched-off unit on; kept for reference, not sent.
+    BOTH_SPEED_ZERO = 0x0A
     SPEED_DOWN = 0x0B
     SPEED_UP = 0x0C
     SUPPLY_TOGGLE = 0x0D
@@ -105,9 +108,9 @@ _DIRECT_DISPLAY: dict[DisplayMode, int] = {
     DisplayMode.CO2: 0x5D,
     DisplayMode.VOC: 0x5E,
     DisplayMode.HUMIDITY: 0x5F,
-    DisplayMode.EFFICIENCY: 0x60,
+    # Efficiency has no direct code in Prana Online (no 0x60): stepping only.
     DisplayMode.PRESSURE: 0x61,
-    DisplayMode.FAN: 0x62,
+    DisplayMode.FAN: 0x5A,
     DisplayMode.DATE: 0x63,
     DisplayMode.TIME: 0x64,
 }
@@ -125,19 +128,19 @@ def command_frame(command: int) -> bytes:
 
 
 def clock_frame(now: datetime) -> bytes:
-    """Build the frame that sets the unit's clock (single-source, see PROTOCOL.md)."""
+    """Build the frame that sets the unit's clock (layout from Prana Online)."""
     return bytes(
         (
             MAGIC[0],
             MAGIC[1],
             OP_CLOCK,
-            0x01,
             now.second,
-            now.year % 100,
-            now.month,
-            now.day,
-            now.hour,
             now.minute,
+            now.hour,
+            now.isoweekday(),
+            now.day,
+            now.month,
+            now.year - 2000,
         )
     )
 
@@ -179,9 +182,9 @@ def step_brightness_commands(current: int, target: int) -> list[int]:
     return [int(Command.BRIGHTNESS_CYCLE)] * ((target - current) % MAX_BRIGHTNESS)
 
 
-def direct_display_command(mode: DisplayMode) -> int:
-    """Return the command byte that selects ``mode`` on the screen directly."""
-    return _DIRECT_DISPLAY[mode]
+def direct_display_command(mode: DisplayMode) -> int | None:
+    """Return the command byte that selects ``mode`` directly, if there is one."""
+    return _DIRECT_DISPLAY.get(mode)
 
 
 def step_display_commands(current: DisplayMode, target: DisplayMode) -> list[int]:
@@ -235,7 +238,12 @@ _OFF_VOC = 63
 _OFF_PRESSURE = 77
 _OFF_DISPLAY = 99
 
-_VALUE_MASK = 0x3FFF
+# Sensor words: bit 15 = sensor present. Temperatures: bit 14 = negative,
+# value in bits 0..13. Other sensors: value in bits 0..14.
+_PRESENT = 0x8000
+_NEGATIVE = 0x4000
+_TEMPERATURE_MASK = 0x3FFF
+_VALUE_MASK = 0x7FFF
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -255,6 +263,7 @@ class PranaState:
     exhaust_on: bool
     exhaust_speed: int
     winter: bool
+    defrosting: bool = False
     display: DisplayMode | None = None
     temperature_supply: float | None = None
     temperature_outdoor: float | None = None
@@ -289,16 +298,17 @@ def _word(data: bytes, offset: int) -> int:
 
 
 def _value(data: bytes, offset: int) -> int | None:
-    """Read a 14-bit big-endian value; an all-zero word means "no sensor"."""
+    """Read a sensor word; ``None`` unless the "present" bit is set."""
     word = _word(data, offset)
-    return (word & _VALUE_MASK) if word else None
+    return (word & _VALUE_MASK) if word & _PRESENT else None
 
 
 def _temperature(data: bytes, offset: int) -> float | None:
-    value = _value(data, offset)
-    if value is None or value > 600:
+    word = _word(data, offset)
+    if not word & _PRESENT:
         return None
-    return value / 10.0
+    value = (word & _TEMPERATURE_MASK) / 10.0
+    return -value if word & _NEGATIVE else value
 
 
 def _brightness(raw: int) -> int:
@@ -347,7 +357,9 @@ def parse_state(data: bytes | bytearray) -> PranaState:
         supply_speed=data[_OFF_SUPPLY_SPEED] // 10,
         exhaust_on=bool(data[_OFF_EXHAUST_ON]),
         exhaust_speed=data[_OFF_EXHAUST_SPEED] // 10,
+        # 1 = winter mode, >1 = winter mode and currently defrosting.
         winter=bool(data[_OFF_WINTER]),
+        defrosting=data[_OFF_WINTER] > 1,
         display=display,
         temperature_supply=_temperature(data, _OFF_TEMP_SUPPLY),
         temperature_outdoor=_temperature(data, _OFF_TEMP_OUTDOOR),

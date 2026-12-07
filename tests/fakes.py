@@ -44,7 +44,7 @@ class FakeUnit:
     supply_speed: int = 3
     exhaust_on: bool = True
     exhaust_speed: int = 3
-    winter: bool = False
+    winter: int = 0
     display: int = 0
     # Firmware capabilities.
     direct: bool = True
@@ -74,7 +74,7 @@ class FakeUnit:
         self.log.append(command)
         clamp = lambda value: max(1, min(10, value))  # noqa: E731
         if command == 0x01:
-            self.power = False
+            self.power = not self.power
         elif command == 0x0A:
             self.power = True
         elif command == 0x02:
@@ -89,8 +89,10 @@ class FakeUnit:
             self.locked = not self.locked
         elif command == 0x0B:
             self.speed = clamp(self.speed - 1)
+            self.night = self.boost = False
         elif command == 0x0C:
             self.speed = clamp(self.speed + 1)
+            self.night = self.boost = False
         elif command == 0x0D:
             self.supply_on = not self.supply_on
         elif command == 0x0E:
@@ -104,7 +106,7 @@ class FakeUnit:
         elif command == 0x12:
             self.exhaust_speed = clamp(self.exhaust_speed - 1)
         elif command == 0x16:
-            self.winter = not self.winter
+            self.winter = 0 if self.winter else 1
         elif command == 0x18:
             self.auto = (self.auto + 1) % 3
         elif command == 0x19:
@@ -124,10 +126,11 @@ class FakeUnit:
         elif 0x33 <= command <= 0x3C:
             self.speed = command - 0x33 + 1
             self.auto = 0
+            self.night = self.boost = False
         elif command in (0x43, 0x44):
             self.auto = command - 0x42
-        elif 0x5B <= command <= 0x64:
-            self.display = {0x62: 0, 0x63: 9, 0x64: 10}.get(command, command - 0x5A)
+        elif command in (0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F, 0x61, 0x63, 0x64):
+            self.display = command - 0x5A
         elif 0x6F <= command <= 0x74:
             self.brightness = command - 0x6E
 

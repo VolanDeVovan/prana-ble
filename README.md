@@ -25,6 +25,7 @@ that the protocol is known to support:
 | Supply speed / Exhaust speed | `number` | Separate speeds. Setting one switches synchronisation off and enables that flow |
 | Heating | `switch` | Mini heater |
 | Winter mode | `switch` | Anti-freeze mode |
+| Defrosting | `binary_sensor` | On while the unit is defrosting its heat exchanger in winter mode |
 | Display | `select` | What the unit's own screen shows (fan speed, temperatures, CO₂, VOC, humidity, efficiency, pressure, date, time) |
 | Display brightness | `number` | 1–6 |
 | Bluetooth connection | `switch` | Off = Home Assistant lets go of the unit so the phone app can connect |
@@ -202,12 +203,15 @@ what is inferred. In short:
   selection, the boost state byte, the clock frame. All of these are checked
   against the unit's next state report and, where an older equivalent exists,
   replaced by it automatically when the unit does not follow.
-- **Inferred:** how to leave Night/Boost, how absent sensors are encoded,
-  units of VOC and pressure.
-- **Unknown:** sleep timer; negative temperatures.
-- **The PIN is not sent.** None of the six implementations authenticates, and
-  they all work, so the PIN you enter is stored but unused. It is there so
-  that support can be added without re-pairing if a firmware needs it.
+- **From the official app (decompiled Prana Online 4.0.12):** power toggle,
+  leaving Night/Boost by a speed change, the clock frame, sensor presence and
+  sign bits, defrost state, screen codes. See `PROTOCOL.md`.
+- **Inferred:** units of VOC and pressure.
+- **Unknown:** sleep timer.
+- **Auto needs sensors.** Units without a CO₂/VOC sensor board ignore
+  Auto/Auto+ (observed on two units); the presets are still offered.
+- **The PIN is not sent.** The official app does not send it either: it is
+  encoded in the advertised name and only checked in the app's UI.
 
 ## Credits
 

@@ -11,6 +11,7 @@ DOMAIN: Final = "prana_ble"
 MANUFACTURER: Final = "Prana"
 
 PLATFORMS: Final = [
+    Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.FAN,
     Platform.NUMBER,

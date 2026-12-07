@@ -107,9 +107,9 @@ def airflow_of(state: PranaState) -> Airflow:
 
 
 def _power_on_if_off(state: PranaState) -> list[int]:
-    # POWER_ON is only ever sent to a unit that reports itself off: one
-    # implementation treats 0x0A as a toggle.
-    return [] if state.power else [int(Command.POWER_ON)]
+    # 0x01 toggles power (Prana Online uses it for both on and off), so it is
+    # only ever sent to a unit that reports itself off.
+    return [] if state.power else [int(Command.POWER_TOGGLE)]
 
 
 def _speed_commands(flow: Flow, current: int, target: int, direct: bool) -> list[int]:
@@ -126,7 +126,7 @@ def set_power(on: bool) -> Goal:
     def plan(state: PranaState, _ctx: PlanContext) -> list[int]:
         if state.power == on:
             return []
-        return [int(Command.POWER_ON if on else Command.POWER_OFF)]
+        return [int(Command.POWER_TOGGLE)]
 
     return Goal(
         key="power",
@@ -294,13 +294,16 @@ def set_preset(preset: Preset) -> Goal:
 
     if preset is Preset.MANUAL:
 
-        def plan_manual(state: PranaState, _ctx: PlanContext) -> list[int]:
+        def plan_manual(state: PranaState, ctx: PlanContext) -> list[int]:
             commands = auto_cycle_commands(state.auto_mode, AutoMode.MANUAL)
-            # Inferred: pressing the active mode's button again leaves it.
-            if state.boost:
-                commands.append(int(Command.BOOST))
-            elif state.night:
-                commands.append(int(Command.NIGHT))
+            # Pressing Boost or Night again does not leave them (checked on
+            # hardware; Prana Online does not send it either). Prana Online
+            # leaves them by changing the speed, so step one level away from
+            # the mode's own speed: Boost runs at max, Night at min.
+            if state.boost or state.night:
+                target = MAX_SPEED - 1 if state.boost else 2
+                for flow, current in _active_flows(state):
+                    commands += _speed_commands(flow, current, target, ctx.direct)
             return commands
 
         return Goal(
@@ -396,8 +399,11 @@ def set_display(mode: DisplayMode) -> Goal:
     def plan(state: PranaState, ctx: PlanContext) -> list[int]:
         if state.display is mode:
             return []
-        if ctx.direct or state.display is None:
-            return [direct_display_command(mode)]
+        direct = direct_display_command(mode)
+        if direct is not None and (ctx.direct or state.display is None):
+            return [direct]
+        if state.display is None:
+            return []
         return step_display_commands(state.display, mode)
 
     return Goal(

@@ -73,6 +73,9 @@
         }
       }
     },
+    "binary_sensor": {
+      "defrosting": { "name": "Відтавання" }
+    },
     "switch": {
       "flows_locked": { "name": "Синхронізація потоків" },
       "heating": { "name": "Підігрів" },

@@ -12,8 +12,7 @@ from .fakes import SAMPLE_STATE, build_state
 
 
 def test_command_frame() -> None:
-    assert p.command_frame(p.Command.POWER_ON) == bytes.fromhex("beef040a")
-    assert p.command_frame(p.Command.POWER_OFF) == bytes.fromhex("beef0401")
+    assert p.command_frame(p.Command.POWER_TOGGLE) == bytes.fromhex("beef0401")
     with pytest.raises(ValueError):
         p.command_frame(0x100)
 
@@ -24,7 +23,8 @@ def test_state_request_frame() -> None:
 
 def test_clock_frame() -> None:
     frame = p.clock_frame(datetime(2026, 12, 6, 4, 53, 7))
-    assert frame == bytes((0xBE, 0xEF, 0x0C, 0x01, 7, 26, 12, 6, 4, 53))
+    # sec, min, hour, ISO weekday (2026-12-06 is a Sunday = 7), day, month, year-2000
+    assert frame == bytes((0xBE, 0xEF, 0x0C, 7, 53, 4, 7, 6, 12, 26))
 
 
 @pytest.mark.parametrize(
@@ -71,7 +71,8 @@ def test_brightness_commands() -> None:
 
 
 def test_display_commands() -> None:
-    assert p.direct_display_command(p.DisplayMode.FAN) == 0x62
+    assert p.direct_display_command(p.DisplayMode.FAN) == 0x5A
+    assert p.direct_display_command(p.DisplayMode.EFFICIENCY) is None
     assert p.direct_display_command(p.DisplayMode.TEMPERATURE_INDOOR) == 0x5B
     assert p.direct_display_command(p.DisplayMode.TIME) == 0x64
     d = p.DisplayMode
@@ -198,3 +199,31 @@ def test_assembler_ignores_stray_data() -> None:
     assembler.feed(SAMPLE_STATE[:20])
     assembler.reset()
     assert assembler.feed(SAMPLE_STATE[20:]) is None
+
+
+def _with_words(**words: int) -> bytes:
+    data = bytearray(build_state())
+    offsets = {"outdoor": 51, "indoor": 54, "co2": 61}
+    for name, word in words.items():
+        data[offsets[name] : offsets[name] + 2] = word.to_bytes(2, "big")
+    return bytes(data)
+
+
+def test_temperature_sign_and_presence() -> None:
+    # Bit 15 = present, bit 14 = negative (Prana Online insideTemperature & co).
+    state = p.parse_state(_with_words(outdoor=0xC032, indoor=0x80C8))
+    assert state.temperature_outdoor == -5.0
+    assert state.temperature_indoor == 20.0
+    # A non-zero word without the "present" bit is no sensor.
+    assert p.parse_state(_with_words(outdoor=0x00C8)).temperature_outdoor is None
+
+
+def test_sensor_presence_bit() -> None:
+    assert p.parse_state(_with_words(co2=0x8000 | 1200)).co2 == 1200
+    assert p.parse_state(_with_words(co2=0x04B0)).co2 is None
+
+
+def test_winter_and_defrosting() -> None:
+    for raw, expected in ((0, (False, False)), (1, (True, False)), (2, (True, True))):
+        state = p.parse_state(build_state(winter=raw))
+        assert (state.winter, state.defrosting) == expected

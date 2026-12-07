@@ -271,7 +271,7 @@ async def test_multi_step_goal() -> None:
 
     await client.async_execute(g.set_flow_speed(Flow.SUPPLY, 5))
 
-    assert link.commands == [0x0A, 0x09, 0x23]
+    assert link.commands == [0x01, 0x09, 0x23]
     assert (unit.power, unit.locked, unit.supply_speed) == (True, False, 5)
 
 

@@ -101,7 +101,7 @@ async def test_fan_services(hass: HomeAssistant, loaded: MockConfigEntry, unit: 
 
 async def test_other_controls(hass: HomeAssistant, loaded: MockConfigEntry, unit: FakeUnit) -> None:
     await call(hass, "switch", "turn_on", "switch.prana_test_winter_mode")
-    assert unit.winter is True
+    assert unit.winter == 1
     await call(hass, "switch", "turn_on", "switch.prana_test_heating")
     assert unit.heating is True
     await call(hass, "switch", "turn_off", "switch.prana_test_heating")

@@ -73,6 +73,9 @@
         }
       }
     },
+    "binary_sensor": {
+      "defrosting": { "name": "Defrosting" }
+    },
     "switch": {
       "flows_locked": { "name": "Synchronise air flows" },
       "heating": { "name": "Heating" },
